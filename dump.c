@@ -4,6 +4,10 @@
 
 #include "spi.h"
 
+#define FRAME_SIZE 128
+
+u8 uart_frame[FRAME_SIZE] = {0};
+
 
 
 
@@ -37,14 +41,17 @@ bool marker_found(char *marker) {
 
 
 
-void read_byte_from_address() {
+void read_bytes_from_address(size_t rd_len) {
 
     // convert hex string to u32
     int idx = 0;
     char c = '\0';
 
     u32 addr = 0;
-    str_idx-=2; // set str ptr
+
+  
+
+    str_idx -= rd_len <= 1 ? 2 : 5 ; // set str ptr
 
     for(int i = 0; i < str_idx; ++i){
         c = str[i];
@@ -58,6 +65,8 @@ void read_byte_from_address() {
     u8 addr_bytes[3];
     for(int i = 0 ; i < 3 ; ++i)
         addr_bytes[i] = (addr>>(16-(i*8))) &0xff;
+
+    if(len<=1) {
 
     //error checking
     int checks = 0;
@@ -78,6 +87,17 @@ void read_byte_from_address() {
 
    //export to python
    printf("%02x\n",r0);
+
+        }
+
+        else {
+
+            spi_read_bytes(addr_bytes,&uart_frame,rd_len);
+
+            for(int i = 0; i < rd_len; ++i) 
+                printf("%02X",uart_frame[i]);
+            printf("\n");
+        }
     
 }
 
@@ -101,7 +121,10 @@ void console() {
                     reset_usb_boot(0,0);
                 
                 else if(marker_found("h"))
-                    read_byte_from_address();
+                    read_byte_from_address(1);
+
+                else if(marker_found("h128"))
+                    read_bytes_from_address(FRAME_SIZE);
                 
                 else if(marker_found("jedec")) //debug
                     readJEDEC();
