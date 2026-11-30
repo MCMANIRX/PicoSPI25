@@ -46,7 +46,21 @@ void spi_read_byte_slow(u8 * addr_bytes, u8 * buf) {
     sleep_us(1);
     spi_write_blocking(spi0,&cmd,1);
     spi_write_blocking(spi0,addr_bytes,3);
+    sleep_us(1);
     spi_read_blocking(spi0,0,buf,1);
+    cs(1);
+}
+
+void spi_read_n_bytes(u8 * addr_bytes, u8 * buf, int len) {
+    u8 cmd = 0x03;
+
+
+    cs(0);
+    sleep_us(1);
+    spi_write_blocking(spi0,&cmd,1);
+    spi_write_blocking(spi0,addr_bytes,3);
+    sleep_us(1);
+    spi_read_blocking(spi0,0,buf,len);
     cs(1);
 }
 
@@ -57,7 +71,7 @@ void readJEDEC() {
     cs(0);
     sleep_us(1);
     spi_write_blocking(spi0,&cmd,1);
-    spi_read_blocking(spi0,0,&read,3);
+    spi_read_blocking(spi0,0,read,3);
     cs(1);
 
  printf("\nJEDEC\nManufacturer ID: 0x%x\nDevice ID: 0x%x\nSize: 0x%x\n",  read[0], read[1], read[2]);

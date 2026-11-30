@@ -1,23 +1,74 @@
 import serial
 import time
+import sys
 
 addr = 0
 sector = 0
 start_time = time.time()
 
-ser = serial.Serial ("COM7", 115200,timeout=3) #rename as needed
+# get serial interface, read size, and chip size
 
-f = open('T2S580.bin', 'wb')
+if(sys.argv == None or len(sys.argv) < 4):
+    print("Error: input a serial interface, sector size (Max: 4096 bytes), and chip size (Max: 0xFFFFFF")
+    quit()
+    
+interface = ""
+rsize = 0
+csize = 0
+try:
+    interface = sys.argv[1]
+    rsize = int(sys.argv[2])
+    if(rsize > 4096):
+        rsize = 4096
+    csize = int(sys.argv[3],16)
+    if(csize > 0xFFFFFF):
+        csize = 0xFFFFFF
+    
+except:         
+    print("Example: python dump.py COM13 2048 1FFFFF")
+    quit()
+    
+print(F"Interface: {interface}")
+print(F"Sector size: {rsize} bytes")
+print(F"Chip size: {csize} bytes ({hex(csize)})")
 
+cont = input("OK? (y/n)\n")
+
+if cont != "y": 
+    quit()
+
+
+# try serial interface
+try:
+    ser = serial.Serial (interface, 115200,timeout=3)
+except:
+    print("Error: Bad interface")
+    quit()
+    
+    
+# open output file
+f = open("pico-spi-dump-"+str(time.time())+'.bin', 'wb')
+
+# clear str buffer on pico
 clear = "clr\r\n"
 ser.write(clear.encode())
-time.sleep(0.5)
+time.sleep(0.1)
+
+
+# write sector size to pico
+write_rsize = str('{:X}'.format(rsize))+"s\r\n"
+print(write_rsize)
+ser.write(write_rsize.encode())
+time.sleep(0.1)
+
+
+
 addr = 0x0
-for i in range(0,0x0FFFFF): # for 8 Mbit
+while addr < csize:
     
 
 
-    if(addr%(4096)==0):
+    if(addr%(rsize)==0):
 
         sector+=1
         print("reading sector ",sector,"(",hex(addr),"bytes )...")
@@ -31,21 +82,19 @@ for i in range(0,0x0FFFFF): # for 8 Mbit
         print("ERROR!")
         break
     
-    #print(buffer)
     if 'ERR' in buffer:
         print("ERROR!",addr)
         print(buffer)
         #print("Error at ",hex(payload),"! maybe I should start day trading...")
-        break  
-    #print(hex(int(buffer,16)),bin(addr),hex(addr),addr)
-    f.write(int(buffer,16).to_bytes(1,"big"))
+        continue  
+    f.write(int(buffer,16).to_bytes(rsize,"big"))
         
-    addr+=1
-    
+    addr+=rsize
+
     
 print("done")
-#ser.write(clear.encode())
-#ser.close()
+ser.write(clear.encode())
+ser.close()
 
 end_time = time.time()
 
