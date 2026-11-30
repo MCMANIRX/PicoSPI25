@@ -22,7 +22,7 @@ bootrom\r\n
 ```
 E0A0h\r\n
 ```
-**NOTE: Letters must be uppercas**
+**NOTE: Letters must be uppercase**
 
 - JEDEC ID:
 ```
